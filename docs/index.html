@@ -7,8 +7,8 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
-      --bg: #030205;
-      --text: #e8ccd8;
+      --bg: #020101;
+      --text: #b85e66;
     }
 
     * {
@@ -38,9 +38,7 @@
       cursor: grab;
     }
 
-    #stage:active {
-      cursor: grabbing;
-    }
+    #stage:active { cursor: grabbing; }
 
     .top-title {
       position: fixed;
@@ -67,7 +65,7 @@
       align-items: center;
       padding: 7px 11px;
       border-radius: 999px;
-      background: rgba(12, 8, 16, 0.68);
+      background: rgba(12, 8, 14, 0.70);
       border: 1px solid rgba(255, 255, 255, 0.09);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
@@ -120,7 +118,7 @@
       text-align: center;
       font-size: 11px;
       letter-spacing: 0.06em;
-      color: rgba(226, 204, 218, 0.42);
+      color: rgba(226, 204, 218, 0.40);
       pointer-events: none;
       z-index: 10;
       transition: opacity 0.8s ease;
@@ -130,13 +128,13 @@
 <body>
   <div class="top-title" id="topTitle">для тебя:</div>
   <canvas id="stage"></canvas>
-  <div class="hint" id="hint">покрути пальцем · двойной тап — скрыть панель</div>
+  <div class="hint" id="hint">покрути на 360° · тап — пульс · двойной тап — скрыть панель</div>
 
   <div class="controls" id="controls">
-    <button class="swatch active" data-theme="obsidian" title="Тёмно-красная" style="background: radial-gradient(circle at 35% 35%, #920b13, #0c0102 75%);"></button>
-    <button class="swatch" data-theme="midnight" title="Тёмная сливовая" style="background: radial-gradient(circle at 35% 35%, #d076ff, #1a0830 75%);"></button>
-    <button class="swatch" data-theme="silver" title="Чёрно-серебряная" style="background: radial-gradient(circle at 35% 35%, #dce4f4, #1a1c24 75%);"></button>
-    <button class="swatch" data-theme="crimson" title="Неоновый рубин" style="background: radial-gradient(circle at 35% 35%, #ff6abe, #340520 75%);"></button>
+    <button class="swatch active" data-theme="obsidian" title="Тёмно-красная" style="background: radial-gradient(circle at 35% 35%, #9e0b15, #0c0102 75%);"></button>
+    <button class="swatch" data-theme="midnight" title="Тёмная сливовая" style="background: radial-gradient(circle at 35% 35%, #ca70ff, #16072a 75%);"></button>
+    <button class="swatch" data-theme="silver" title="Чёрно-серебряная" style="background: radial-gradient(circle at 35% 35%, #c8d2e6, #161820 75%);"></button>
+    <button class="swatch" data-theme="crimson" title="Неоновый рубин" style="background: radial-gradient(circle at 35% 35%, #ff62b6, #2c041a 75%);"></button>
     <button class="pill-btn" id="replayBtn">↻ Распустить</button>
   </div>
 
@@ -146,55 +144,59 @@
       try {
         tg.ready();
         tg.expand();
-        tg.setHeaderColor('#030205');
-        tg.setBackgroundColor('#030205');
+        tg.setHeaderColor('#020101');
+        tg.setBackgroundColor('#020101');
       } catch (_) {}
     }
 
     const THEMES = {
       obsidian: {
         bg: '#020101',
-        deep: [12, 1, 2],
-        shadow: [44, 2, 5],
-        mid: [92, 5, 10],
-        rim: [146, 11, 19],
-        hi: [196, 36, 46],
-        stem: [36, 3, 6],
-        glow: 'rgba(138, 10, 18, 0.48)',
+        deep: [20, 2, 4],
+        shadow: [52, 3, 6],
+        mid: [102, 6, 11],
+        rim: [158, 12, 21],
+        hi: [204, 36, 46],
+        stem: [36, 66, 38],
+        titleColor: 'rgba(188, 98, 106, 0.88)',
+        glow: 'rgba(146, 11, 19, 0.52)',
       },
       midnight: {
         bg: '#030207',
-        deep: [26, 8, 48],
-        shadow: [84, 22, 148],
-        mid: [150, 50, 224],
-        rim: [208, 118, 255],
-        hi: [248, 236, 255],
-        stem: [62, 20, 106],
-        glow: 'rgba(196, 98, 255, 0.58)',
+        deep: [22, 7, 42],
+        shadow: [74, 20, 134],
+        mid: [140, 46, 212],
+        rim: [202, 112, 255],
+        hi: [244, 230, 255],
+        stem: [28, 52, 54],
+        titleColor: 'rgba(218, 200, 242, 0.90)',
+        glow: 'rgba(196, 98, 255, 0.56)',
       },
       silver: {
         bg: '#030305',
-        deep: [26, 28, 36],
-        shadow: [70, 76, 92],
-        mid: [136, 146, 168],
-        rim: [208, 218, 238],
-        hi: [252, 254, 255],
-        stem: [56, 62, 74],
-        glow: 'rgba(204, 216, 238, 0.48)',
+        deep: [22, 24, 32],
+        shadow: [64, 70, 84],
+        mid: [128, 138, 158],
+        rim: [200, 210, 230],
+        hi: [250, 252, 255],
+        stem: [44, 52, 56],
+        titleColor: 'rgba(216, 222, 234, 0.90)',
+        glow: 'rgba(200, 212, 235, 0.46)',
       },
       crimson: {
         bg: '#040205',
-        deep: [52, 5, 32],
-        shadow: [148, 14, 82],
-        mid: [232, 36, 134],
-        rim: [255, 106, 190],
-        hi: [255, 244, 252],
-        stem: [118, 16, 66],
-        glow: 'rgba(255, 92, 178, 0.65)',
+        deep: [44, 4, 26],
+        shadow: [132, 12, 72],
+        mid: [218, 30, 122],
+        rim: [255, 98, 182],
+        hi: [255, 240, 250],
+        stem: [32, 72, 46],
+        titleColor: 'rgba(244, 214, 228, 0.92)',
+        glow: 'rgba(255, 92, 178, 0.62)',
       },
     };
 
-    // Чтение параметров: 1) из Direct Link ?startapp=... (Telegram Inline Mode в ЛС), 2) из обычного URL ?phrase=&title=&theme=
+    // Чтение параметров: 1) Direct Link ?startapp=... (Inline Mode), 2) обычный URL ?phrase=&title=&theme=
     const params = new URLSearchParams(window.location.search);
     let phraseRaw = params.get('phrase') || params.get('text') || 'для•тебя';
     let titleRaw = params.get('title');
@@ -260,12 +262,12 @@
     window.addEventListener('resize', resize);
     resize();
 
-    // 4 концентрических яруса (4 + 5 + 6 + 7 = 22 скульптурных лепестка) — 1-в-1 с bloom.py
+    // Честная 3D-геометрия бокала розы (красиво смотрится сверху, в 3/4 и строго сбоку!)
     const LAYER_SPECS = [
-      { layer: 0, count: 4, len: 0.50, wRatio: 0.74, rBase: 0.04, zBase:  0.40, phaseOff: 0.18 },
-      { layer: 1, count: 5, len: 0.78, wRatio: 0.76, rBase: 0.10, zBase:  0.26, phaseOff: 0.80 },
-      { layer: 2, count: 6, len: 1.08, wRatio: 0.74, rBase: 0.18, zBase:  0.10, phaseOff: 0.38 },
-      { layer: 3, count: 7, len: 1.32, wRatio: 0.70, rBase: 0.25, zBase: -0.08, phaseOff: 0.92 },
+      { layer: 0, count: 4, hMax: 1.34, rOpen: 0.34, halfArc: 1.16, tipCurl: 0.06, rBase: 0.04, zBase:  0.04, phaseOff: 0.20 },
+      { layer: 1, count: 5, hMax: 1.24, rOpen: 0.60, halfArc: 1.04, tipCurl: 0.14, rBase: 0.08, zBase:  0.02, phaseOff: 0.82 },
+      { layer: 2, count: 6, hMax: 1.12, rOpen: 0.86, halfArc: 0.92, tipCurl: 0.22, rBase: 0.12, zBase: -0.01, phaseOff: 0.36 },
+      { layer: 3, count: 7, hMax: 0.98, rOpen: 1.08, halfArc: 0.84, tipCurl: 0.28, rBase: 0.16, zBase: -0.04, phaseOff: 0.92 },
     ];
     const U_STEPS = 32;
     const V_STEPS = 28;
@@ -286,8 +288,8 @@
     let startTime = performance.now();
     const BLOOM_DURATION = 4200;
     let userYaw = 0.28;
-    let userPitch = 1.44;
-    let autoSpin = 0.16;
+    let userPitch = 0.92; // Эффектный 3/4 ракурс — сразу видно и бокал бутона, и стебель!
+    let autoSpin = 0.20;
     let dragging = false;
     let movedDuringDrag = false;
     let lastX = 0, lastY = 0;
@@ -309,7 +311,8 @@
       lastX = e.clientX;
       lastY = e.clientY;
       userYaw += dx * 0.01;
-      userPitch = Math.max(0.45, Math.min(1.56, userPitch + dy * 0.008));
+      // Свободный наклон от строгого вида сбоку (0.06) до вида сверху (1.52)
+      userPitch = Math.max(0.06, Math.min(1.52, userPitch + dy * 0.008));
     });
     canvas.addEventListener('pointerup', () => {
       if (!movedDuringDrag) pulse = 1.0;
@@ -331,7 +334,8 @@
       if (!THEMES[name]) return;
       currentThemeName = name;
       document.body.style.background = THEMES[name].bg;
-      topTitleEl.style.textShadow = `0 0 16px ${THEMES[name].glow}`;
+      topTitleEl.style.color = THEMES[name].titleColor;
+      topTitleEl.style.textShadow = `0 0 14px ${THEMES[name].glow}`;
       swatches.forEach((btn) => btn.classList.toggle('active', btn.dataset.theme === name));
       if (tg) {
         try {
@@ -348,7 +352,6 @@
     });
     setTimeout(() => { document.getElementById('hint').style.opacity = '0'; }, 5500);
 
-    // Переиспользуемые буферы
     let bufSize = 0;
     let zBuf, intBuf, pidBuf, kindBuf, creaseBuf;
     function ensureBuffers() {
@@ -368,10 +371,9 @@
       creaseBuf.fill(1);
     }
 
-    // Свет
-    const L1 = [0.45, 0.70, 0.55];
+    const L1 = [0.45, 0.60, 0.66];
     const l1n = Math.hypot(...L1); L1[0]/=l1n; L1[1]/=l1n; L1[2]/=l1n;
-    const L2 = [-0.42, -0.45, 0.78];
+    const L2 = [-0.42, -0.25, 0.87];
     const l2n = Math.hypot(...L2); L2[0]/=l2n; L2[1]/=l2n; L2[2]/=l2n;
     const HV = [L1[0], L1[1], L1[2] + 1];
     const hvn = Math.hypot(...HV); HV[0]/=hvn; HV[1]/=hvn; HV[2]/=hvn;
@@ -385,10 +387,14 @@
     const locNY = new Float32Array(U_STEPS * V_STEPS);
     const locNZ = new Float32Array(U_STEPS * V_STEPS);
 
+    let topFactor = 0.8, sideFactor = 0.2, uFloor = 0.25, yCenter = 36;
+
     function projectPoint(x, y, z, nx, ny, nz, u, absV, layNorm, pid, kind, cy, sy, cp, sp, scaleX, scaleY) {
+      // Центрируем вращение в середине бутона
+      const zc = z - 0.32;
       const x1 = x * cy - y * sy;
       const y1 = x * sy + y * cy;
-      const z1 = z;
+      const z1 = zc;
 
       const nx1 = nx * cy - ny * sy;
       const ny1 = nx * sy + ny * cy;
@@ -402,11 +408,11 @@
       const sny = nz1 * cp + ny1 * sp;
       const snz = -ny1 * cp + nz1 * sp;
 
-      const zCam = 4.65 - depth;
+      const zCam = 4.85 - depth;
       if (zCam <= 0.3) return;
-      const invZ = 2.65 / zCam;
+      const invZ = 2.75 / zCam;
       const gx = Math.floor(sx * invZ * scaleX + COLS * 0.5);
-      const gy = Math.floor(-sy2 * invZ * scaleY + ROWS * 0.48);
+      const gy = Math.floor(-sy2 * invZ * scaleY + yCenter);
       if (gx < 0 || gx >= COLS || gy < 0 || gy >= ROWS) return;
 
       const idx = gy * COLS + gx;
@@ -422,20 +428,23 @@
       const d2 = Math.max(0, fnx * L2[0] + fny * L2[1] + fnz * L2[2]);
 
       if (kind === 1) {
-        intBuf[idx] = Math.min(0.78, Math.max(0.20, (0.26 + 0.52 * d1 + 0.28 * d2) * (0.45 + 0.55 * u)));
+        intBuf[idx] = Math.min(0.90, Math.max(0.28, (0.32 + 0.50 * d1 + 0.30 * d2) * (0.50 + 0.50 * u)));
         return;
       }
 
-      const spec = Math.pow(Math.max(0, fnx * HV[0] + fny * HV[1] + fnz * HV[2]), 5.0) * 0.72;
-      const uGrad = Math.pow(Math.max(0, (u - 0.12) / 0.88), 1.38);
-      const du = (u - 0.82) / 0.30;
-      const crest = Math.exp(-du * du) * (1 - 0.20 * absV * absV);
-      const rim = Math.pow(1 - Math.min(1, Math.abs(fnz)), 1.7) * (0.32 + 0.68 * u);
-      const layMod = 1.12 - 0.18 * layNorm;
+      const spec = Math.pow(Math.max(0, fnx * HV[0] + fny * HV[1] + fnz * HV[2]), 5.5) * 0.65;
+      const uGrad = uFloor + (1 - uFloor) * Math.pow(u, 1.22);
+      const du = (u - 0.84) / 0.30;
+      const crest = Math.exp(-du * du) * (1 - 0.18 * absV * absV);
+      const rim = Math.pow(1 - Math.min(1, Math.abs(fnz)), 1.65) * (0.35 + 0.65 * u);
+      const layMod = 1.08 - 0.08 * layNorm;
 
       intBuf[idx] = Math.min(
         1.28,
-        ((0.10 + 0.64 * d1 + 0.42 * d2) * uGrad + 0.48 * crest * (0.45 + 0.55 * d1) + 0.28 * rim * uGrad + 0.54 * spec * uGrad) * layMod
+        Math.max(
+          0.16,
+          ((0.22 + 0.18 * sideFactor + 0.58 * d1 + 0.44 * d2) * uGrad + 0.42 * crest * (0.45 + 0.55 * d1) + 0.28 * rim * uGrad + 0.46 * spec * uGrad) * layMod
+        )
       );
     }
 
@@ -453,48 +462,63 @@
       const bloom = Math.min(1, Math.max(0, easeOutCubic(rawT) - breathe + pulse * 0.04));
 
       const yaw = userYaw;
-      const pitch = userPitch + 0.025 * Math.sin(now * 0.0007);
+      const pitch = Math.max(0.04, Math.min(1.54, userPitch + 0.02 * Math.sin(now * 0.0007)));
       const cy = Math.cos(yaw), sy = Math.sin(yaw);
       const cp = Math.cos(pitch), sp = Math.sin(pitch);
 
+      topFactor = Math.sin(Math.max(0, pitch));
+      sideFactor = 1.0 - topFactor;
+      uFloor = mix(0.62, 0.16, topFactor);
+      yCenter = ROWS * (0.42 + 0.08 * topFactor);
+
       ensureBuffers();
-      const scaleX = COLS * 0.41;
+      const scaleX = COLS * 0.42;
       const scaleY = ROWS * 0.37;
 
+      // 1. 4 яруса лепестков (бокал с высоким куполом в центре!)
       let pid = 1;
       for (let li = 0; li < LAYER_SPECS.length; li++) {
         const spc = LAYER_SPECS[li];
         const l = spc.layer;
-        const tilt = mix(0.06 + l * 0.06, 0.28 + l * 0.27, bloom);
-        const curl = mix(0.20 + l * 0.05, 0.48 + l * 0.16, bloom);
-        const rb = mix(spc.rBase * 0.4, spc.rBase, bloom);
+        const rTarget = mix(spc.rBase + 0.16 + l * 0.09, spc.rOpen, bloom);
+        const curlNow = mix(0.03, spc.tipCurl, bloom);
         const layNorm = l / 3.0;
 
         for (let iu = 0; iu < U_STEPS; iu++) {
-          const u = 0.05 + (iu / (U_STEPS - 1)) * 0.946;
-          const sinU = Math.max(0, Math.sin(Math.PI * Math.pow(u, 0.78)));
-          const width = spc.len * spc.wRatio * Math.pow(sinU, 0.72);
-          const a = tilt + curl * u * u;
-          const sa = Math.sin(a), ca = Math.cos(a);
-          const cHalf = Math.cos(a * 0.5), s65 = Math.sin(a * 0.65);
-          const u065 = Math.pow(u, 0.65), u26 = Math.pow(u, 2.6), u22 = Math.pow(u, 2.2), u115 = Math.pow(u, 1.15), u12 = Math.pow(u, 1.2);
-          const spiral = 0.38 * (1 - l * 0.22) * u115;
+          const u = 0.03 + (iu / (U_STEPS - 1)) * 0.966;
+          const wShape = Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(u, 0.72))), 0.58);
+          const belly = Math.sin((Math.PI * 0.5) * Math.pow(u, 0.72));
+          const radBase = spc.rBase + (rTarget - spc.rBase) * Math.pow(belly, 0.95);
+          const hRise = spc.hMax * Math.sin((Math.PI * 0.52) * Math.pow(u, 0.88));
+          const u3 = u * u * u;
+          const u4 = u3 * u;
+          const u25 = Math.pow(u, 2.5);
+          const u075 = Math.pow(u, 0.75);
+          const u105 = Math.pow(u, 1.05);
+          const u115 = Math.pow(u, 1.15);
+          const u12 = Math.pow(u, 1.2);
+          const spiral = 0.42 * (1 - l * 0.24) * u115;
 
           for (let iv = 0; iv < V_STEPS; iv++) {
             const v = -0.996 + (iv / (V_STEPS - 1)) * 1.992;
             const v2 = v * v;
             const idx = iu * V_STEPS + iv;
-            const cup = (0.22 - 0.02 * l) * spc.len * (1 - v2) * u065;
-            const lip = 0.24 * curl * spc.len * u26 * (1 - 0.35 * v2);
-            const ruffle = 0.030 * spc.len * u22 * Math.cos(v * Math.PI * 1.5);
-            const rad = rb + (u * spc.len) * sa - cup * ca + lip * cHalf;
-            const h = spc.zBase + (u * spc.len) * ca + cup * sa - lip * s65 + ruffle;
-            const arc = (v * width) / (Math.max(0.28, rad) + 0.34);
-            const cArc = Math.cos(arc + spiral), sArc = Math.sin(arc + spiral);
+
+            const outFlare = curlNow * u3 * (1 - 0.50 * v2);
+            const cupIn = -0.08 * (0.4 + 0.6 * layNorm) * v2 * u075;
+            const rad = Math.max(0.02, radBase + outFlare + cupIn);
+
+            const edgeDrop = -0.14 * curlNow * u4 * (1 - 0.45 * v2);
+            const sideRound = -0.12 * spc.hMax * Math.pow(v2, 1.45) * u105;
+            const ruffle = 0.020 * u25 * Math.cos(v * Math.PI * 2.0);
+            const h = spc.zBase + hRise + edgeDrop + sideRound + ruffle;
+
+            const arcAng = v * spc.halfArc * wShape;
+            const cArc = Math.cos(arcAng + spiral), sArc = Math.sin(arcAng + spiral);
 
             locX[idx] = rad * cArc;
             locY[idx] = rad * sArc;
-            locZ[idx] = h + 0.04 * spc.len * v * u12 * (1 - l * 0.2);
+            locZ[idx] = h + 0.025 * v * u12 * (1 - l * 0.2);
             locU[idx] = u;
             locV[idx] = Math.abs(v);
           }
@@ -520,10 +544,11 @@
         for (let k = 0; k < spc.count; k++) {
           const phi = k * ((Math.PI * 2) / spc.count) + spc.phaseOff + 0.05 * Math.sin(k * 1.9 + l);
           const cph = Math.cos(phi), sph = Math.sin(phi);
-          const zJit = 0.045 * (k / spc.count - 0.5);
+          const rScale = 1.0 + 0.035 * ((k / spc.count) - 0.5);
+          const zJit = 0.03 * Math.sin(k * 2.1 + l);
           for (let i = 0; i < locX.length; i++) {
-            const x = locX[i] * cph - locY[i] * sph;
-            const y = locX[i] * sph + locY[i] * cph;
+            const x = (locX[i] * cph - locY[i] * sph) * rScale;
+            const y = (locX[i] * sph + locY[i] * cph) * rScale;
             const nx = locNX[i] * cph - locNY[i] * sph;
             const ny = locNX[i] * sph + locNY[i] * cph;
             projectPoint(x, y, locZ[i] + zJit, nx, ny, locNZ[i], locU[i], locV[i], layNorm, pid, 0, cy, sy, cp, sp, scaleX, scaleY);
@@ -532,17 +557,64 @@
         }
       }
 
-      // Тёмный стебель снизу
-      for (let iu = 0; iu < 30; iu++) {
-        const u = iu / 29;
-        const sr = 0.115 * (1 - 0.14 * u);
-        const bx = -0.18 - 0.06 * u + 0.025 * Math.sin(u * 2.5);
-        const by = -1.05 - 0.65 * u;
-        const sz = -0.45 - u * 0.35;
+      // 2. Цветоложе (чашечка под бутоном)
+      for (let iu = 0; iu < 14; iu++) {
+        const u = iu / 13;
+        const cr = 0.085 + 0.16 * Math.sin(Math.PI * Math.pow(u, 0.75));
+        const cz = -0.24 + 0.28 * u;
+        for (let ia = 0; ia < 18; ia++) {
+          const a = (ia / 18) * Math.PI * 2;
+          const ca = Math.cos(a), sa = Math.sin(a);
+          projectPoint(cr * ca, cr * sa, cz, ca, sa, -0.2, 0.4 + 0.6 * u, 0, 0.5, 990, 1, cy, sy, cp, sp, scaleX, scaleY);
+        }
+      }
+
+      // 3. 5 чашелистиков под бутоном
+      for (let s = 0; s < 5; s++) {
+        const phi = s * ((Math.PI * 2) / 5) + 0.4;
+        const cph = Math.cos(phi), sph = Math.sin(phi);
+        for (let iu = 0; iu < 14; iu++) {
+          const u = 0.05 + (iu / 13) * 0.95;
+          const sw = 0.17 * (1 - u * 0.92) * Math.pow(Math.max(0, Math.sin(Math.PI * u)), 0.45);
+          const sr = 0.14 + u * mix(0.28, 0.62, bloom);
+          const sh = -0.05 + 0.24 * u * (1 - 0.85 * bloom) - 0.36 * Math.pow(u, 2.2) * bloom;
+          for (let iv = 0; iv < 7; iv++) {
+            const v = -1 + (iv / 6) * 2;
+            const st = v * sw;
+            projectPoint(sr * cph - st * sph, sr * sph + st * cph, sh, cph * 0.45, sph * 0.45, -0.75, 0.45 + 0.55 * u, Math.abs(v), 0.5, 991 + s, 1, cy, sy, cp, sp, scaleX, scaleY);
+          }
+        }
+      }
+
+      // 4. Вертикальный стебель строго по -Z
+      for (let iu = 0; iu < 36; iu++) {
+        const u = iu / 35;
+        const sr = 0.082 * (1 - 0.15 * u);
+        const bx = 0.07 * Math.sin(u * 2.5);
+        const by = -0.06 * u;
+        const sz = -0.22 - u * 1.45;
         for (let ia = 0; ia < 14; ia++) {
           const a = (ia / 14) * Math.PI * 2;
           const ca = Math.cos(a), sa = Math.sin(a);
-          projectPoint(bx + sr * ca, by + sr * sa * 0.45, sz, ca, sa, 0.55, 1 - u * 0.45, 0, 0.5, 999, 1, cy, sy, cp, sp, scaleX, scaleY);
+          projectPoint(bx + sr * ca, by + sr * sa, sz, ca, sa, 0, 1 - u * 0.45, 0, 0.5, 998, 1, cy, sy, cp, sp, scaleX, scaleY);
+        }
+      }
+
+      // 5. Два листа на стебле
+      const leaves = [[0.35, -0.78, 0.72], [3.45, -1.08, 0.64]];
+      for (let li = 0; li < leaves.length; li++) {
+        const [lPhi, zAtt, lLen] = leaves[li];
+        const cph = Math.cos(lPhi), sph = Math.sin(lPhi);
+        for (let iu = 0; iu < 16; iu++) {
+          const u = 0.04 + (iu / 15) * 0.96;
+          const lw = 0.24 * Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(u, 0.72))), 0.65);
+          const lr = 0.08 + u * lLen;
+          for (let iv = 0; iv < 9; iv++) {
+            const v = -1 + (iv / 8) * 2;
+            const lh = zAtt + 0.16 * u - 0.22 * Math.pow(u, 2.2) + 0.04 * v * v;
+            const lt = v * lw;
+            projectPoint(lr * cph - lt * sph, lr * sph + lt * cph, lh, cph * 0.25, sph * 0.25, 0.92, 0.35 + 0.65 * u, Math.abs(v), 0.5, 999 + li, 1, cy, sy, cp, sp, scaleX, scaleY);
+          }
         }
       }
 
@@ -557,8 +629,8 @@
           for (let d = 0; d < 4; d++) {
             const ni = (r + dirs1[d][0]) * COLS + (c + dirs1[d][1]);
             const p1 = pidBuf[ni];
-            if (p1 > 0 && p1 !== p0 && (zBuf[ni] - z0) > 0.04) {
-              f *= 0.28;
+            if (p1 > 0 && p1 !== p0 && (zBuf[ni] - z0) > 0.045) {
+              f *= 0.36;
             }
           }
           creaseBuf[idx] = f;
@@ -595,18 +667,22 @@
           let val = intBuf[idx];
           if (val < 0) continue;
           val *= creaseBuf[idx];
-          if (kindBuf[idx] === 0 && val < 0.075) continue;
 
           const ch = phrase[(c + rowOff) % nChars];
           const xPx = startX + c * cellW;
 
           if (kindBuf[idx] === 1) {
             const k = Math.min(1, Math.max(0.22, val));
-            const rr = Math.min(255, (theme.deep[0] * 0.30 + theme.stem[0] * k * 1.55) | 0);
-            const gg = Math.min(255, (theme.deep[1] * 0.30 + theme.stem[1] * k * 1.55) | 0);
-            const bb = Math.min(255, (theme.deep[2] * 0.30 + theme.stem[2] * k * 1.55) | 0);
-            ctx.fillStyle = `rgb(${rr},${gg},${bb})`;
+            const rr = Math.min(255, (theme.stem[0] * (0.45 + k * 1.15)) | 0);
+            const gg = Math.min(255, (theme.stem[1] * (0.45 + k * 1.15)) | 0);
+            const bb = Math.min(255, (theme.stem[2] * (0.45 + k * 1.15)) | 0);
+            const sCol = `rgb(${rr},${gg},${bb})`;
+            ctx.fillStyle = sCol;
             ctx.fillText(ch, xPx, yPx);
+            if (k > 0.48) {
+              gctx.fillStyle = sCol;
+              gctx.fillText(ch, xPx, yPx);
+            }
             continue;
           }
 
@@ -629,16 +705,15 @@
         }
       }
 
-      // Двухслойный неоново-бархатный Bloom (+ мягкая вспышка при клике по розе)
       const isDarkRed = currentThemeName === 'obsidian';
       const pBoost = pulse * 0.24;
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       ctx.filter = 'blur(4px)';
-      ctx.globalAlpha = (isDarkRed ? 0.42 : 0.75) + pBoost;
+      ctx.globalAlpha = (isDarkRed ? 0.44 : 0.75) + pBoost;
       ctx.drawImage(glowCanvas, 0, 0, W, H);
       ctx.filter = 'blur(13px)';
-      ctx.globalAlpha = (isDarkRed ? 0.26 : 0.52) + pBoost * 0.7;
+      ctx.globalAlpha = (isDarkRed ? 0.28 : 0.52) + pBoost * 0.7;
       ctx.drawImage(glowCanvas, 0, 0, W, H);
       ctx.restore();
 

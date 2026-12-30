@@ -118,10 +118,12 @@ def main_menu_kb(phrase: str, title: str, theme: str) -> InlineKeyboardMarkup:
         ])
 
     if MINIAPP_LINK:
+        # Если стоят значения по умолчанию — подставляем пустой запрос, чтобы сразу всплыла чистая карточка
+        inline_prefill = "" if (phrase == "для•тебя" and title == "для тебя:") else f"{phrase.replace('•', ' ')} | {title}".strip(" |")
         rows.append([
             InlineKeyboardButton(
                 text="💌 Отправить в ЛС (выбрать чат)",
-                switch_inline_query=f"{phrase.replace('•', ' ')} | {title}".strip(" |"),
+                switch_inline_query=inline_prefill,
             )
         ])
 
@@ -158,13 +160,17 @@ async def get_settings(state: FSMContext) -> tuple[str, str, str]:
     )
 
 
-def format_status(phrase: str, title: str, theme: str) -> str:
+def format_status(phrase: str, title: str, theme: str, bot_username: str = "your_bot") -> str:
     notes = []
     if not WEBAPP_URL:
-        notes.append("• Задай `WEBAPP_URL` в `.env` (ссылка Netlify) — появится кнопка 3D Mini App.")
+        notes.append("• Задай `WEBAPP_URL` в `.env` (ссылка Netlify / GitHub Pages) — появится кнопка 3D Mini App.")
     if not MINIAPP_LINK:
-        notes.append("• Задай `MINIAPP_LINK` в `.env` (`https://t.me/имя_бота/rose` после `/newapp`) — заработает отправка кнопкой в ЛС через `@бот`.")
-    hint = ("\n\n" + "\n".join(notes)) if notes else "\n\nВ любой личке просто напиши `@имя_бота` (или `@имя_бота свой текст`) — отправится карточка с кнопкой 🥀"
+        notes.append("• Задай `MINIAPP_LINK` в `.env` (`https://t.me/имя_бота/rose` после `/newapp`) — заработает отправка кнопкой в ЛС.")
+    hint = (
+        ("\n\n" + "\n".join(notes))
+        if notes
+        else f"\n\nЧтобы отправить в ЛС одной кнопкой — жми «Отправить в ЛС» (или пиши `@{bot_username} ` в чате) и **кликни по всплывшей карточке** (не жми Enter!)."
+    )
     return (
         "🥀 **Dark Rose Bot**\n\n"
         f"• **Текст в лепестках:** `{phrase}`\n"
@@ -206,8 +212,8 @@ async def inline_rose_query(inline_query: InlineQuery):
             kb = InlineKeyboardMarkup(
                 inline_keyboard=[[InlineKeyboardButton(text="🥀 Открыть", url=target_url)]]
             )
-            msg_text = f"🥀 {title_raw}" if title_raw else "🥀"
-            desc = f"Лепестки: {phrase} · Нажми, чтобы отправить кнопкой в ЛС"
+            msg_text = "🥀" if (not title_raw or title_raw == "для тебя:") else f"🥀 {title_raw}"
+            desc = f"В чат улетит 🥀 и одна кнопка «Открыть» ({phrase})"
         else:
             kb = None
             msg_text = "⚠️ Сначала добавь MINIAPP_LINK в файл .env бота."
@@ -231,8 +237,9 @@ async def inline_rose_query(inline_query: InlineQuery):
 async def cmd_start(message: Message, state: FSMContext):
     await state.set_state(None)
     phrase, title, theme = await get_settings(state)
+    me = await message.bot.get_me()
     await message.answer(
-        format_status(phrase, title, theme),
+        format_status(phrase, title, theme, me.username or "your_bot"),
         parse_mode="Markdown",
         reply_markup=main_menu_kb(phrase, title, theme),
     )
