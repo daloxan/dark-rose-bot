@@ -137,28 +137,31 @@ async def get_settings(state: FSMContext) -> tuple[str, str, str]:
 @router.inline_query()
 async def inline_rose_query(inline_query: InlineQuery):
     """
-    В любом ЛС пишешь @бот (или @бот свой текст | подпись) ->
-    в чат отправляется 🥀 и ОДНА кнопка «обожаю тебя».
+    В любом ЛС:
+      @бот                                -> над кнопкой «для тебя 🌹», лепестки «для•тебя»
+      @бот твой текст сообщения           -> над кнопкой ровно твой текст! (2 варианта: лепестки «для•тебя» или твой же текст)
+      @бот текст в чат | текст в лепестках -> отдельно текст над кнопкой и текст внутри лепестков
     """
     q = (inline_query.query or "").strip()
     if "|" in q:
         left, right = q.split("|", 1)
-        phrase_raw = left.strip()[:32] or "для•тебя"
-        title_raw = right.strip()[:48]
+        chat_text = left.strip()[:200] or "для тебя 🌹"
+        custom_phrase = right.strip()[:32] or "для•тебя"
+        has_custom_split = True
     elif q:
-        phrase_raw = q[:32]
-        title_raw = "для тебя:"
+        chat_text = q[:200]
+        custom_phrase = q[:32]
+        has_custom_split = False
     else:
-        phrase_raw = "для•тебя"
-        title_raw = "для тебя:"
-
-    phrase = phrase_raw.replace(" ", "•")
+        chat_text = "для тебя 🌹"
+        custom_phrase = "для•тебя"
+        has_custom_split = False
 
     results = []
-    for theme_key, label in THEME_LABELS.items():
-        target_url = build_direct_miniapp_url(phrase, title_raw, theme_key) or build_webapp_url(phrase, title_raw, theme_key)
-        rid = hashlib.md5(f"{theme_key}:{phrase}:{title_raw}".encode("utf-8")).hexdigest()
 
+    def add_card(card_id: str, title_label: str, desc: str, msg_text: str, phrase_str: str, top_title: str, theme_key: str):
+        clean_p = phrase_str.replace(" ", "•")
+        target_url = build_direct_miniapp_url(clean_p, top_title, theme_key) or build_webapp_url(clean_p, top_title, theme_key)
         kb = (
             InlineKeyboardMarkup(
                 inline_keyboard=[[InlineKeyboardButton(text=BUTTON_TEXT, url=target_url)]]
@@ -166,15 +169,52 @@ async def inline_rose_query(inline_query: InlineQuery):
             if target_url
             else None
         )
+        rid = hashlib.md5(f"{card_id}:{msg_text}:{clean_p}:{top_title}:{theme_key}".encode("utf-8")).hexdigest()
         results.append(
             InlineQueryResultArticle(
                 id=rid,
-                title=f"{label} — «{BUTTON_TEXT}»",
-                description=f"Отправит в чат кнопку «{BUTTON_TEXT}» ({phrase})",
-                input_message_content=InputTextMessageContent(message_text="🥀"),
+                title=title_label,
+                description=desc,
+                input_message_content=InputTextMessageContent(message_text=msg_text),
                 reply_markup=kb,
             )
         )
+
+    if q and not has_custom_split:
+        # 1) В чат идёт твой текст, лепестки — классика «для•тебя»
+        add_card(
+            "obs_default_petals",
+            f"🌹 Тёмно-красная · «{chat_text[:28]}»",
+            f"Над кнопкой: {chat_text[:40]} · Лепестки: для•тебя",
+            chat_text,
+            "для•тебя",
+            "для тебя:",
+            "obsidian",
+        )
+        # 2) В чат идёт твой текст, и сами лепестки сложены из него же
+        add_card(
+            "obs_same_petals",
+            f"🖤 Тёмно-красная (твой текст и в лепестках)",
+            f"Над кнопкой и внутри розы: {custom_phrase}",
+            chat_text,
+            custom_phrase,
+            "для тебя:",
+            "obsidian",
+        )
+        # 3-4) Альтернативные тёмные оттенки с твоим текстом над кнопкой
+        add_card("mid_custom", f"🔮 Тёмная сливовая · «{chat_text[:28]}»", f"Над кнопкой: {chat_text[:40]}", chat_text, "для•тебя", "для тебя:", "midnight")
+        add_card("sil_custom", f"🩶 Чёрно-серебряная · «{chat_text[:28]}»", f"Над кнопкой: {chat_text[:40]}", chat_text, "для•тебя", "для тебя:", "silver")
+    else:
+        for theme_key, label in THEME_LABELS.items():
+            add_card(
+                f"std_{theme_key}",
+                f"{label} · «{chat_text[:28]}»",
+                f"Над кнопкой: {chat_text[:36]} · Лепестки: {custom_phrase.replace(' ', '•')}",
+                chat_text,
+                custom_phrase,
+                "для тебя:",
+                theme_key,
+            )
 
     await inline_query.answer(results, cache_time=1, is_personal=True)
 
@@ -184,7 +224,7 @@ async def inline_rose_query(inline_query: InlineQuery):
 async def cmd_start(message: Message, state: FSMContext):
     await state.set_state(None)
     phrase, title, theme = await get_settings(state)
-    await message.answer("🥀", reply_markup=single_open_kb(phrase, title, theme))
+    await message.answer("для тебя 🌹", reply_markup=single_open_kb(phrase, title, theme))
 
 
 @router.message(Command("settings"))
