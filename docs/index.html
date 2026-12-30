@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Dark Rose — Telegram Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #030205;
+      --text: #e8ccd8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', 'Courier New', monospace;
+    }
+
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #stage:active {
+      cursor: grabbing;
+    }
+
+    .top-title {
+      position: fixed;
+      top: max(18px, env(safe-area-inset-top));
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: clamp(17px, 4.4vw, 24px);
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: rgba(188, 98, 106, 0.88);
+      text-shadow: 0 0 14px rgba(146, 11, 19, 0.55);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .controls {
+      position: fixed;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 9px;
+      align-items: center;
+      padding: 7px 11px;
+      border-radius: 999px;
+      background: rgba(12, 8, 16, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      z-index: 20;
+      transition: opacity 0.3s ease;
+    }
+
+    .controls.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .pill-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.05);
+      color: #e8dce3;
+      font-family: inherit;
+      font-size: 12px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s, transform 0.12s;
+    }
+
+    .pill-btn:hover { background: rgba(255, 255, 255, 0.12); }
+    .pill-btn:active { transform: scale(0.95); }
+
+    .swatch {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+
+    .swatch.active {
+      transform: scale(1.2);
+      border-color: #ffffff;
+    }
+
+    .hint {
+      position: fixed;
+      bottom: max(68px, calc(env(safe-area-inset-bottom) + 54px));
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      color: rgba(226, 204, 218, 0.42);
+      pointer-events: none;
+      z-index: 10;
+      transition: opacity 0.8s ease;
+    }
+  </style>
+</head>
+<body>
+  <div class="top-title" id="topTitle">для тебя:</div>
+  <canvas id="stage"></canvas>
+  <div class="hint" id="hint">покрути пальцем · двойной тап — скрыть панель</div>
+
+  <div class="controls" id="controls">
+    <button class="swatch active" data-theme="obsidian" title="Тёмно-красная" style="background: radial-gradient(circle at 35% 35%, #920b13, #0c0102 75%);"></button>
+    <button class="swatch" data-theme="midnight" title="Тёмная сливовая" style="background: radial-gradient(circle at 35% 35%, #d076ff, #1a0830 75%);"></button>
+    <button class="swatch" data-theme="silver" title="Чёрно-серебряная" style="background: radial-gradient(circle at 35% 35%, #dce4f4, #1a1c24 75%);"></button>
+    <button class="swatch" data-theme="crimson" title="Неоновый рубин" style="background: radial-gradient(circle at 35% 35%, #ff6abe, #340520 75%);"></button>
+    <button class="pill-btn" id="replayBtn">↻ Распустить</button>
+  </div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) {
+      try {
+        tg.ready();
+        tg.expand();
+        tg.setHeaderColor('#030205');
+        tg.setBackgroundColor('#030205');
+      } catch (_) {}
+    }
+
+    const THEMES = {
+      obsidian: {
+        bg: '#020101',
+        deep: [12, 1, 2],
+        shadow: [44, 2, 5],
+        mid: [92, 5, 10],
+        rim: [146, 11, 19],
+        hi: [196, 36, 46],
+        stem: [36, 3, 6],
+        glow: 'rgba(138, 10, 18, 0.48)',
+      },
+      midnight: {
+        bg: '#030207',
+        deep: [26, 8, 48],
+        shadow: [84, 22, 148],
+        mid: [150, 50, 224],
+        rim: [208, 118, 255],
+        hi: [248, 236, 255],
+        stem: [62, 20, 106],
+        glow: 'rgba(196, 98, 255, 0.58)',
+      },
+      silver: {
+        bg: '#030305',
+        deep: [26, 28, 36],
+        shadow: [70, 76, 92],
+        mid: [136, 146, 168],
+        rim: [208, 218, 238],
+        hi: [252, 254, 255],
+        stem: [56, 62, 74],
+        glow: 'rgba(204, 216, 238, 0.48)',
+      },
+      crimson: {
+        bg: '#040205',
+        deep: [52, 5, 32],
+        shadow: [148, 14, 82],
+        mid: [232, 36, 134],
+        rim: [255, 106, 190],
+        hi: [255, 244, 252],
+        stem: [118, 16, 66],
+        glow: 'rgba(255, 92, 178, 0.65)',
+      },
+    };
+
+    // Чтение параметров: 1) из Direct Link ?startapp=... (Telegram Inline Mode в ЛС), 2) из обычного URL ?phrase=&title=&theme=
+    const params = new URLSearchParams(window.location.search);
+    let phraseRaw = params.get('phrase') || params.get('text') || 'для•тебя';
+    let titleRaw = params.get('title');
+    if (titleRaw === null) titleRaw = 'для тебя:';
+    let currentThemeName = params.get('theme') || 'obsidian';
+
+    const startParam = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || params.get('tgWebAppStartParam') || params.get('startapp') || '';
+    if (startParam) {
+      try {
+        const b64 = startParam.replace(/-/g, '+').replace(/_/g, '/');
+        const pad = b64.length % 4 ? '='.repeat(4 - (b64.length % 4)) : '';
+        const bin = atob(b64 + pad);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const decoded = JSON.parse(new TextDecoder('utf-8').decode(bytes));
+        if (decoded && typeof decoded === 'object') {
+          if (typeof decoded.p === 'string' && decoded.p.trim()) phraseRaw = decoded.p;
+          if (typeof decoded.t === 'string') titleRaw = decoded.t;
+          if (typeof decoded.th === 'string' && THEMES[decoded.th]) currentThemeName = decoded.th;
+        }
+      } catch (_) {}
+    }
+    if (!THEMES[currentThemeName]) currentThemeName = 'obsidian';
+
+    function formatPhrase(str) {
+      let s = (str || 'для•тебя').trim().replace(/\s+/g, '•');
+      if (!s) s = 'для•тебя';
+      if (!s.endsWith('•')) s += '•';
+      return s;
+    }
+
+    const phrase = formatPhrase(phraseRaw);
+    const topTitleEl = document.getElementById('topTitle');
+    topTitleEl.textContent = titleRaw;
+    if (!titleRaw.trim()) topTitleEl.style.display = 'none';
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    const glowCanvas = document.createElement('canvas');
+    const gctx = glowCanvas.getContext('2d');
+
+    let W = 0, H = 0, DPR = 1;
+    let COLS = 88, ROWS = 72;
+    let fontSize = 11;
+
+    function resize() {
+      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = Math.floor(W * DPR);
+      canvas.height = Math.floor(H * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+      glowCanvas.width = Math.max(200, Math.floor(W * 0.5));
+      glowCanvas.height = Math.max(200, Math.floor(H * 0.5));
+      gctx.setTransform(0.5, 0, 0, 0.5, 0, 0);
+
+      const minDim = Math.min(W, H);
+      COLS = W < 500 ? 78 : 96;
+      ROWS = H < 680 ? 64 : 78;
+      fontSize = Math.max(8, Math.min(13, (minDim * 0.90) / COLS * 1.30));
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // 4 концентрических яруса (4 + 5 + 6 + 7 = 22 скульптурных лепестка) — 1-в-1 с bloom.py
+    const LAYER_SPECS = [
+      { layer: 0, count: 4, len: 0.50, wRatio: 0.74, rBase: 0.04, zBase:  0.40, phaseOff: 0.18 },
+      { layer: 1, count: 5, len: 0.78, wRatio: 0.76, rBase: 0.10, zBase:  0.26, phaseOff: 0.80 },
+      { layer: 2, count: 6, len: 1.08, wRatio: 0.74, rBase: 0.18, zBase:  0.10, phaseOff: 0.38 },
+      { layer: 3, count: 7, len: 1.32, wRatio: 0.70, rBase: 0.25, zBase: -0.08, phaseOff: 0.92 },
+    ];
+    const U_STEPS = 32;
+    const V_STEPS = 28;
+
+    function easeOutCubic(t) {
+      t = Math.max(0, Math.min(1, t));
+      return 1 - Math.pow(1 - t, 3);
+    }
+    function mix(a, b, t) { return a + (b - a) * t; }
+    function lerpRGB(a, b, t) {
+      return [
+        (a[0] + (b[0] - a[0]) * t) | 0,
+        (a[1] + (b[1] - a[1]) * t) | 0,
+        (a[2] + (b[2] - a[2]) * t) | 0,
+      ];
+    }
+
+    let startTime = performance.now();
+    const BLOOM_DURATION = 4200;
+    let userYaw = 0.28;
+    let userPitch = 1.44;
+    let autoSpin = 0.16;
+    let dragging = false;
+    let movedDuringDrag = false;
+    let lastX = 0, lastY = 0;
+    let pulse = 0;
+
+    canvas.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      movedDuringDrag = false;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      canvas.setPointerCapture(e.pointerId);
+      document.getElementById('hint').style.opacity = '0';
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      if (Math.hypot(dx, dy) > 3) movedDuringDrag = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      userYaw += dx * 0.01;
+      userPitch = Math.max(0.45, Math.min(1.56, userPitch + dy * 0.008));
+    });
+    canvas.addEventListener('pointerup', () => {
+      if (!movedDuringDrag) pulse = 1.0;
+      dragging = false;
+    });
+    canvas.addEventListener('pointercancel', () => { dragging = false; });
+
+    let lastTap = 0;
+    canvas.addEventListener('click', () => {
+      const now = performance.now();
+      if (now - lastTap < 320) {
+        document.getElementById('controls').classList.toggle('hidden');
+      }
+      lastTap = now;
+    });
+
+    const swatches = document.querySelectorAll('.swatch');
+    function applyTheme(name) {
+      if (!THEMES[name]) return;
+      currentThemeName = name;
+      document.body.style.background = THEMES[name].bg;
+      topTitleEl.style.textShadow = `0 0 16px ${THEMES[name].glow}`;
+      swatches.forEach((btn) => btn.classList.toggle('active', btn.dataset.theme === name));
+      if (tg) {
+        try {
+          tg.setHeaderColor(THEMES[name].bg);
+          tg.setBackgroundColor(THEMES[name].bg);
+        } catch (_) {}
+      }
+    }
+    swatches.forEach((btn) => btn.addEventListener('click', () => applyTheme(btn.dataset.theme)));
+    applyTheme(currentThemeName);
+
+    document.getElementById('replayBtn').addEventListener('click', () => {
+      startTime = performance.now();
+    });
+    setTimeout(() => { document.getElementById('hint').style.opacity = '0'; }, 5500);
+
+    // Переиспользуемые буферы
+    let bufSize = 0;
+    let zBuf, intBuf, pidBuf, kindBuf, creaseBuf;
+    function ensureBuffers() {
+      const n = COLS * ROWS;
+      if (n !== bufSize) {
+        bufSize = n;
+        zBuf = new Float32Array(n);
+        intBuf = new Float32Array(n);
+        pidBuf = new Int32Array(n);
+        kindBuf = new Uint8Array(n);
+        creaseBuf = new Float32Array(n);
+      }
+      zBuf.fill(-1e9);
+      intBuf.fill(-1);
+      pidBuf.fill(0);
+      kindBuf.fill(0);
+      creaseBuf.fill(1);
+    }
+
+    // Свет
+    const L1 = [0.45, 0.70, 0.55];
+    const l1n = Math.hypot(...L1); L1[0]/=l1n; L1[1]/=l1n; L1[2]/=l1n;
+    const L2 = [-0.42, -0.45, 0.78];
+    const l2n = Math.hypot(...L2); L2[0]/=l2n; L2[1]/=l2n; L2[2]/=l2n;
+    const HV = [L1[0], L1[1], L1[2] + 1];
+    const hvn = Math.hypot(...HV); HV[0]/=hvn; HV[1]/=hvn; HV[2]/=hvn;
+
+    const locX = new Float32Array(U_STEPS * V_STEPS);
+    const locY = new Float32Array(U_STEPS * V_STEPS);
+    const locZ = new Float32Array(U_STEPS * V_STEPS);
+    const locU = new Float32Array(U_STEPS * V_STEPS);
+    const locV = new Float32Array(U_STEPS * V_STEPS);
+    const locNX = new Float32Array(U_STEPS * V_STEPS);
+    const locNY = new Float32Array(U_STEPS * V_STEPS);
+    const locNZ = new Float32Array(U_STEPS * V_STEPS);
+
+    function projectPoint(x, y, z, nx, ny, nz, u, absV, layNorm, pid, kind, cy, sy, cp, sp, scaleX, scaleY) {
+      const x1 = x * cy - y * sy;
+      const y1 = x * sy + y * cy;
+      const z1 = z;
+
+      const nx1 = nx * cy - ny * sy;
+      const ny1 = nx * sy + ny * cy;
+      const nz1 = nz;
+
+      const sx = x1;
+      const sy2 = z1 * cp + y1 * sp;
+      const depth = -y1 * cp + z1 * sp;
+
+      const snx = nx1;
+      const sny = nz1 * cp + ny1 * sp;
+      const snz = -ny1 * cp + nz1 * sp;
+
+      const zCam = 4.65 - depth;
+      if (zCam <= 0.3) return;
+      const invZ = 2.65 / zCam;
+      const gx = Math.floor(sx * invZ * scaleX + COLS * 0.5);
+      const gy = Math.floor(-sy2 * invZ * scaleY + ROWS * 0.48);
+      if (gx < 0 || gx >= COLS || gy < 0 || gy >= ROWS) return;
+
+      const idx = gy * COLS + gx;
+      if (depth <= zBuf[idx]) return;
+      zBuf[idx] = depth;
+      pidBuf[idx] = pid;
+      kindBuf[idx] = kind;
+
+      const flip = snz < 0 ? -1 : 1;
+      const fnx = snx * flip, fny = sny * flip, fnz = snz * flip;
+
+      const d1 = Math.max(0, fnx * L1[0] + fny * L1[1] + fnz * L1[2]);
+      const d2 = Math.max(0, fnx * L2[0] + fny * L2[1] + fnz * L2[2]);
+
+      if (kind === 1) {
+        intBuf[idx] = Math.min(0.78, Math.max(0.20, (0.26 + 0.52 * d1 + 0.28 * d2) * (0.45 + 0.55 * u)));
+        return;
+      }
+
+      const spec = Math.pow(Math.max(0, fnx * HV[0] + fny * HV[1] + fnz * HV[2]), 5.0) * 0.72;
+      const uGrad = Math.pow(Math.max(0, (u - 0.12) / 0.88), 1.38);
+      const du = (u - 0.82) / 0.30;
+      const crest = Math.exp(-du * du) * (1 - 0.20 * absV * absV);
+      const rim = Math.pow(1 - Math.min(1, Math.abs(fnz)), 1.7) * (0.32 + 0.68 * u);
+      const layMod = 1.12 - 0.18 * layNorm;
+
+      intBuf[idx] = Math.min(
+        1.28,
+        ((0.10 + 0.64 * d1 + 0.42 * d2) * uGrad + 0.48 * crest * (0.45 + 0.55 * d1) + 0.28 * rim * uGrad + 0.54 * spec * uGrad) * layMod
+      );
+    }
+
+    let prevNow = performance.now();
+
+    function tick(now) {
+      const dt = Math.min(0.05, (now - prevNow) / 1000);
+      prevNow = now;
+      if (!dragging) userYaw += autoSpin * dt;
+      if (pulse > 0.001) pulse = Math.max(0, pulse - dt * 1.8);
+
+      const elapsed = now - startTime;
+      const rawT = Math.min(1, elapsed / BLOOM_DURATION);
+      const breathe = rawT >= 1 ? 0.022 * Math.sin((elapsed - BLOOM_DURATION) * 0.0014) : 0;
+      const bloom = Math.min(1, Math.max(0, easeOutCubic(rawT) - breathe + pulse * 0.04));
+
+      const yaw = userYaw;
+      const pitch = userPitch + 0.025 * Math.sin(now * 0.0007);
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+
+      ensureBuffers();
+      const scaleX = COLS * 0.41;
+      const scaleY = ROWS * 0.37;
+
+      let pid = 1;
+      for (let li = 0; li < LAYER_SPECS.length; li++) {
+        const spc = LAYER_SPECS[li];
+        const l = spc.layer;
+        const tilt = mix(0.06 + l * 0.06, 0.28 + l * 0.27, bloom);
+        const curl = mix(0.20 + l * 0.05, 0.48 + l * 0.16, bloom);
+        const rb = mix(spc.rBase * 0.4, spc.rBase, bloom);
+        const layNorm = l / 3.0;
+
+        for (let iu = 0; iu < U_STEPS; iu++) {
+          const u = 0.05 + (iu / (U_STEPS - 1)) * 0.946;
+          const sinU = Math.max(0, Math.sin(Math.PI * Math.pow(u, 0.78)));
+          const width = spc.len * spc.wRatio * Math.pow(sinU, 0.72);
+          const a = tilt + curl * u * u;
+          const sa = Math.sin(a), ca = Math.cos(a);
+          const cHalf = Math.cos(a * 0.5), s65 = Math.sin(a * 0.65);
+          const u065 = Math.pow(u, 0.65), u26 = Math.pow(u, 2.6), u22 = Math.pow(u, 2.2), u115 = Math.pow(u, 1.15), u12 = Math.pow(u, 1.2);
+          const spiral = 0.38 * (1 - l * 0.22) * u115;
+
+          for (let iv = 0; iv < V_STEPS; iv++) {
+            const v = -0.996 + (iv / (V_STEPS - 1)) * 1.992;
+            const v2 = v * v;
+            const idx = iu * V_STEPS + iv;
+            const cup = (0.22 - 0.02 * l) * spc.len * (1 - v2) * u065;
+            const lip = 0.24 * curl * spc.len * u26 * (1 - 0.35 * v2);
+            const ruffle = 0.030 * spc.len * u22 * Math.cos(v * Math.PI * 1.5);
+            const rad = rb + (u * spc.len) * sa - cup * ca + lip * cHalf;
+            const h = spc.zBase + (u * spc.len) * ca + cup * sa - lip * s65 + ruffle;
+            const arc = (v * width) / (Math.max(0.28, rad) + 0.34);
+            const cArc = Math.cos(arc + spiral), sArc = Math.sin(arc + spiral);
+
+            locX[idx] = rad * cArc;
+            locY[idx] = rad * sArc;
+            locZ[idx] = h + 0.04 * spc.len * v * u12 * (1 - l * 0.2);
+            locU[idx] = u;
+            locV[idx] = Math.abs(v);
+          }
+        }
+
+        for (let iu = 0; iu < U_STEPS; iu++) {
+          const iu0 = Math.max(0, iu - 1), iu1 = Math.min(U_STEPS - 1, iu + 1);
+          for (let iv = 0; iv < V_STEPS; iv++) {
+            const iv0 = Math.max(0, iv - 1), iv1 = Math.min(V_STEPS - 1, iv + 1);
+            const idx = iu * V_STEPS + iv;
+            const iU0 = iu0 * V_STEPS + iv, iU1 = iu1 * V_STEPS + iv;
+            const iV0 = iu * V_STEPS + iv0, iV1 = iu * V_STEPS + iv1;
+            const dux = locX[iU1] - locX[iU0], duy = locY[iU1] - locY[iU0], duz = locZ[iU1] - locZ[iU0];
+            const dvx = locX[iV1] - locX[iV0], dvy = locY[iV1] - locY[iV0], dvz = locZ[iV1] - locZ[iV0];
+            let nx = duy * dvz - duz * dvy;
+            let ny = duz * dvx - dux * dvz;
+            let nz = dux * dvy - duy * dvx;
+            const nl = Math.hypot(nx, ny, nz) + 1e-6;
+            locNX[idx] = nx / nl; locNY[idx] = ny / nl; locNZ[idx] = nz / nl;
+          }
+        }
+
+        for (let k = 0; k < spc.count; k++) {
+          const phi = k * ((Math.PI * 2) / spc.count) + spc.phaseOff + 0.05 * Math.sin(k * 1.9 + l);
+          const cph = Math.cos(phi), sph = Math.sin(phi);
+          const zJit = 0.045 * (k / spc.count - 0.5);
+          for (let i = 0; i < locX.length; i++) {
+            const x = locX[i] * cph - locY[i] * sph;
+            const y = locX[i] * sph + locY[i] * cph;
+            const nx = locNX[i] * cph - locNY[i] * sph;
+            const ny = locNX[i] * sph + locNY[i] * cph;
+            projectPoint(x, y, locZ[i] + zJit, nx, ny, locNZ[i], locU[i], locV[i], layNorm, pid, 0, cy, sy, cp, sp, scaleX, scaleY);
+          }
+          pid++;
+        }
+      }
+
+      // Тёмный стебель снизу
+      for (let iu = 0; iu < 30; iu++) {
+        const u = iu / 29;
+        const sr = 0.115 * (1 - 0.14 * u);
+        const bx = -0.18 - 0.06 * u + 0.025 * Math.sin(u * 2.5);
+        const by = -1.05 - 0.65 * u;
+        const sz = -0.45 - u * 0.35;
+        for (let ia = 0; ia < 14; ia++) {
+          const a = (ia / 14) * Math.PI * 2;
+          const ca = Math.cos(a), sa = Math.sin(a);
+          projectPoint(bx + sr * ca, by + sr * sa * 0.45, sz, ca, sa, 0.55, 1 - u * 0.45, 0, 0.5, 999, 1, cy, sy, cp, sp, scaleX, scaleY);
+        }
+      }
+
+      // Бархатные тени в швах между перекрывающимися лепестками
+      const dirs1 = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+      for (let r = 1; r < ROWS - 1; r++) {
+        for (let c = 1; c < COLS - 1; c++) {
+          const idx = r * COLS + c;
+          if (intBuf[idx] < 0 || kindBuf[idx] !== 0) continue;
+          const p0 = pidBuf[idx], z0 = zBuf[idx];
+          let f = 1.0;
+          for (let d = 0; d < 4; d++) {
+            const ni = (r + dirs1[d][0]) * COLS + (c + dirs1[d][1]);
+            const p1 = pidBuf[ni];
+            if (p1 > 0 && p1 !== p0 && (zBuf[ni] - z0) > 0.04) {
+              f *= 0.28;
+            }
+          }
+          creaseBuf[idx] = f;
+        }
+      }
+
+      // Отрисовка
+      const theme = THEMES[currentThemeName];
+      ctx.fillStyle = theme.bg;
+      ctx.fillRect(0, 0, W, H);
+      gctx.clearRect(0, 0, W, H);
+
+      const minDim = Math.min(W, H);
+      const boxW = Math.min(W * 0.94, minDim * 0.96);
+      const boxH = Math.min(H * 0.80, minDim * 1.12);
+      const startX = (W - boxW) * 0.5;
+      const startY = (H - boxH) * 0.5 + 14;
+      const cellW = boxW / COLS;
+      const cellH = boxH / ROWS;
+
+      const fontStr = `700 ${fontSize.toFixed(1)}px 'JetBrains Mono', 'Consolas', monospace`;
+      ctx.font = fontStr;
+      ctx.textBaseline = 'top';
+      gctx.font = fontStr;
+      gctx.textBaseline = 'top';
+
+      const nChars = phrase.length;
+
+      for (let r = 0; r < ROWS; r++) {
+        const yPx = startY + r * cellH;
+        const rowOff = (r * 3) % nChars;
+        for (let c = 0; c < COLS; c++) {
+          const idx = r * COLS + c;
+          let val = intBuf[idx];
+          if (val < 0) continue;
+          val *= creaseBuf[idx];
+          if (kindBuf[idx] === 0 && val < 0.075) continue;
+
+          const ch = phrase[(c + rowOff) % nChars];
+          const xPx = startX + c * cellW;
+
+          if (kindBuf[idx] === 1) {
+            const k = Math.min(1, Math.max(0.22, val));
+            const rr = Math.min(255, (theme.deep[0] * 0.30 + theme.stem[0] * k * 1.55) | 0);
+            const gg = Math.min(255, (theme.deep[1] * 0.30 + theme.stem[1] * k * 1.55) | 0);
+            const bb = Math.min(255, (theme.deep[2] * 0.30 + theme.stem[2] * k * 1.55) | 0);
+            ctx.fillStyle = `rgb(${rr},${gg},${bb})`;
+            ctx.fillText(ch, xPx, yPx);
+            continue;
+          }
+
+          let t = Math.min(1, Math.max(0, (val - 0.06) / 1.08));
+          if (currentThemeName === 'obsidian') t = Math.pow(t, 1.32);
+          let rgb;
+          if (t < 0.24) rgb = lerpRGB(theme.deep, theme.shadow, t / 0.24);
+          else if (t < 0.52) rgb = lerpRGB(theme.shadow, theme.mid, (t - 0.24) / 0.28);
+          else if (t < 0.78) rgb = lerpRGB(theme.mid, theme.rim, (t - 0.52) / 0.26);
+          else rgb = lerpRGB(theme.rim, theme.hi, (t - 0.78) / 0.22);
+
+          const colStr = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+          ctx.fillStyle = colStr;
+          ctx.fillText(ch, xPx, yPx);
+
+          if (t > 0.26) {
+            gctx.fillStyle = colStr;
+            gctx.fillText(ch, xPx, yPx);
+          }
+        }
+      }
+
+      // Двухслойный неоново-бархатный Bloom (+ мягкая вспышка при клике по розе)
+      const isDarkRed = currentThemeName === 'obsidian';
+      const pBoost = pulse * 0.24;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.filter = 'blur(4px)';
+      ctx.globalAlpha = (isDarkRed ? 0.42 : 0.75) + pBoost;
+      ctx.drawImage(glowCanvas, 0, 0, W, H);
+      ctx.filter = 'blur(13px)';
+      ctx.globalAlpha = (isDarkRed ? 0.26 : 0.52) + pBoost * 0.7;
+      ctx.drawImage(glowCanvas, 0, 0, W, H);
+      ctx.restore();
+
+      requestAnimationFrame(tick);
+    }
+
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
