@@ -62,6 +62,7 @@ load_dotenv(BASE_DIR / ".env")
 WEBAPP_URL = os.getenv("WEBAPP_URL", "").strip()
 MINIAPP_LINK = os.getenv("MINIAPP_LINK", "").strip().rstrip("/")
 BUTTON_TEXT = os.getenv("BUTTON_TEXT", "обожаю тебя").strip() or "обожаю тебя"
+DEFAULT_CHAT_TEXT = os.getenv("DEFAULT_CHAT_TEXT", "для тебя 🌹").strip() or "для тебя 🌹"
 
 THEME_LABELS = {
     "obsidian": "🥀 Тёмно-красная",
@@ -145,7 +146,7 @@ async def inline_rose_query(inline_query: InlineQuery):
     q = (inline_query.query or "").strip()
     if "|" in q:
         left, right = q.split("|", 1)
-        chat_text = left.strip()[:200] or "для тебя 🌹"
+        chat_text = left.strip()[:200] or DEFAULT_CHAT_TEXT
         custom_phrase = right.strip()[:32] or "для•тебя"
         has_custom_split = True
     elif q:
@@ -153,7 +154,7 @@ async def inline_rose_query(inline_query: InlineQuery):
         custom_phrase = q[:32]
         has_custom_split = False
     else:
-        chat_text = "для тебя 🌹"
+        chat_text = DEFAULT_CHAT_TEXT
         custom_phrase = "для•тебя"
         has_custom_split = False
 
@@ -224,7 +225,7 @@ async def inline_rose_query(inline_query: InlineQuery):
 async def cmd_start(message: Message, state: FSMContext):
     await state.set_state(None)
     phrase, title, theme = await get_settings(state)
-    await message.answer("для тебя 🌹", reply_markup=single_open_kb(phrase, title, theme))
+    await message.answer(DEFAULT_CHAT_TEXT, reply_markup=single_open_kb(phrase, title, theme))
 
 
 @router.message(Command("settings"))
